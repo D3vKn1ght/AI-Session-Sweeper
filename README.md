@@ -1,8 +1,25 @@
-﻿# AISweep
+# AISweep
 
-CLI Go 1.25+ dùng thư viện chuẩn. Chạy bằng tài khoản sở hữu phiên. Đóng ứng dụng trước khi xóa và sao lưu dữ liệu cần giữ. Không có thùng rác. Nếu gặp lỗi giữa chừng, các tệp đã xóa sẽ không được khôi phục.
+**AISweep (AI Session Sweeper)** là công cụ dòng lệnh giúp bạn tìm, xem và dọn lịch sử hội thoại của 11 trợ lý lập trình AI trên Windows và Linux. Bạn có thể xem các phiên đang chiếm bao nhiêu dung lượng trên máy rồi chọn xóa theo công cụ, ID phiên hoặc thời gian kể từ lần ghi tệp cuối cùng.
 
-## Windows PowerShell
+AISweep hỗ trợ Claude Code, Codex, Gemini CLI, GitHub Copilot CLI, Cursor, Continue, Pi, Qwen Code, Antigravity, Devin CLI và OpenCode.
+
+## Bắt đầu nhanh
+
+Tải [bản Windows x64](./aisweep.exe) hoặc [bản Linux x64](./aisweep). Bạn không cần cài Go khi dùng bản biên dịch sẵn.
+
+| Mục đích | Windows PowerShell | Linux |
+|---|---|---|
+| Xem tất cả phiên tìm được | `.\aisweep.exe` | `./aisweep` |
+| Xem các tệp hội thoại Codex cũ hơn 30 ngày | `.\aisweep.exe -tool codex -days 30` | `./aisweep -tool codex -days 30` |
+| Xóa các tệp theo cùng bộ lọc | `.\aisweep.exe -tool codex -days 30 -delete` | `./aisweep -tool codex -days 30 -delete` |
+
+Mặc định, AISweep chỉ hiển thị danh sách và tổng dung lượng tệp. Các phiên do Devin CLI và OpenCode liệt kê được đếm riêng. Với một số công cụ, AISweep chỉ xóa bản ghi hội thoại trên máy nên tên phiên vẫn có thể xuất hiện trong ứng dụng. Xem [phạm vi hỗ trợ](#phạm-vi) của từng công cụ.
+
+> [!WARNING]
+> Chạy `aisweep -delete` mà không kèm bộ lọc sẽ xóa vĩnh viễn tất cả phiên nhận diện được, kể cả phiên mới và phiên lưu trữ, **không hỏi xác nhận**. Hãy đóng ứng dụng, sao lưu dữ liệu cần giữ và chạy thử cùng bộ lọc trước khi thêm `-delete`. Nếu gặp lỗi giữa chừng, AISweep không thể khôi phục các tệp đã xóa.
+
+## Ví dụ trên Windows PowerShell
 
 ```powershell
 .\aisweep.exe
@@ -38,6 +55,8 @@ Mặc định xem toàn bộ phiên từ chín nguồn tệp, Devin CLI và Open
 Xóa tệp hội thoại có thể khiến phiên không mở lại được dù tên vẫn hiện trong giao diện. Công cụ không sửa chỉ mục, không xóa dữ liệu đám mây hay bảo đảm xóa mọi dấu vết. Kết quả 0 cũng có thể do cấu trúc lưu trữ khác phiên bản.
 
 ## Biên dịch trên hệ điều hành đang dùng
+
+Cần Go 1.25 trở lên. AISweep chỉ dùng thư viện chuẩn của Go.
 
 ```sh
 go test ./...
