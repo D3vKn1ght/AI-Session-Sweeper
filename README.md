@@ -1,40 +1,69 @@
-# AISweep
+# AISweep 1.0
 
-**AISweep (AI Session Sweeper)** là công cụ dòng lệnh giúp bạn tìm, xem và dọn lịch sử hội thoại của 11 trợ lý lập trình AI trên Windows và Linux. Bạn có thể xem các phiên đang chiếm bao nhiêu dung lượng trên máy rồi chọn xóa theo công cụ, ID phiên hoặc thời gian kể từ lần ghi tệp cuối cùng.
+**AISweep** giúp bạn xem dung lượng, tìm, sao lưu và dọn lịch sử hội thoại của các trợ lý lập trình AI trên Windows và Linux. Một tệp chạy duy nhất có cả giao diện web cục bộ và CLI. Dữ liệu được xử lý trên máy. Dùng tài khoản của bạn, không cần Administrator hay sudo.
 
-AISweep hỗ trợ Claude Code, Codex, Gemini CLI, GitHub Copilot CLI, Cursor, Continue, Pi, Qwen Code, Antigravity, Devin CLI và OpenCode.
+## Mở giao diện web
 
-## Bắt đầu nhanh
-
-Tải [bản Windows x64](./aisweep.exe) hoặc [bản Linux x64](./aisweep). Bạn không cần cài Go khi dùng bản biên dịch sẵn.
-
-| Mục đích | Windows PowerShell | Linux |
+| | Windows x64 | Linux x64 |
 |---|---|---|
-| Xem tất cả phiên tìm được | `.\aisweep.exe` | `./aisweep` |
-| Xem các tệp hội thoại Codex cũ hơn 30 ngày | `.\aisweep.exe -tool codex -days 30` | `./aisweep -tool codex -days 30` |
-| Xóa các tệp theo cùng bộ lọc | `.\aisweep.exe -tool codex -days 30 -delete` | `./aisweep -tool codex -days 30 -delete` |
+| Tải bản chạy trực tiếp | [aisweep.exe](./aisweep.exe) | [aisweep](./aisweep) |
+| Mở giao diện | `.\aisweep.exe -web` | `chmod +x ./aisweep && ./aisweep -web` |
+| Xem bằng terminal | `.\aisweep.exe` | `./aisweep` |
 
-Mặc định, AISweep chỉ hiển thị danh sách và tổng dung lượng tệp. Các phiên do Devin CLI và OpenCode liệt kê được đếm riêng. Với một số công cụ, AISweep chỉ xóa bản ghi hội thoại trên máy nên tên phiên vẫn có thể xuất hiện trong ứng dụng. Xem [phạm vi hỗ trợ](#phạm-vi) của từng công cụ.
+Giữ terminal mở trong khi dùng. Nếu trình duyệt không tự mở, sao chép URL đầy đủ từ terminal. Dùng `-web -no-open` để chỉ in URL. Mỗi lần chạy dùng một cổng ngẫu nhiên trên 127.0.0.1 và khóa riêng. Không chia sẻ đường dẫn. Đóng tab không dừng máy chủ, hãy nhấn **Ctrl+C** trong terminal.
+
+1. Chọn công cụ hoặc tìm theo ID, tiêu đề có sẵn và đường dẫn. Lọc theo ngày, kích thước và thứ tự. Khi đổi bộ lọc, lựa chọn sẽ được đặt lại.
+2. Bấm vào dòng để đọc tối đa 32 KiB đầu của bản ghi văn bản. Tệp Protobuf chỉ hiển thị đường dẫn.
+3. Đánh dấu các tệp cần xử lý rồi chọn **Sao lưu** hoặc **Sao lưu và xóa**. Kiểm tra danh sách trước khi xác nhận.
+4. Vào **Bản sao lưu** để khôi phục. Mở **Nguồn khác** để xem bản ghi bổ sung, cache và nhật ký.
+
+Các phiên do OpenCode và Devin quản lý được tính riêng. Bấm vào từng dòng để xóa qua CLI gốc. Các phiên này không hỗ trợ ZIP. OpenCode xóa cả phiên con. Những CLI bên ngoài có thể có kết nối mạng và phạm vi theo thư mục làm việc riêng.
+
+## Sao lưu và bảo vệ dữ liệu
+
+Bản ZIP **không mã hóa**, có thể chứa mã nguồn và thông tin riêng tư. AISweep lưu vào `~/.aisweep/backups`, kiểm tra ZIP trước khi xóa, giữ nguyên bản sao lưu cho đến khi bạn tự xóa. ZIP vẫn chiếm dung lượng đĩa. Khôi phục dùng thư mục cấu hình hiện tại, tránh đổi biến môi trường giữa lúc sao lưu và khôi phục. Chỉ dùng ZIP do bạn tạo. Khi gặp tệp khác nội dung, quá trình dừng và không ghi đè tệp đó. Các tệp đã xử lý trước lỗi vẫn giữ trạng thái mới.
+
+Đóng ứng dụng đang làm việc trước khi dọn. Quy trình sao lưu kèm xóa bảo vệ tệp vừa ghi trong 10 phút. Đây là bộ lọc theo thời gian, không thể xác định chắc chắn phiên đang hoạt động. Nếu thiếu quyền, kiểm tra chủ sở hữu tệp và ứng dụng đang giữ tệp.
 
 > [!WARNING]
-> Chạy `aisweep -delete` mà không kèm bộ lọc sẽ xóa vĩnh viễn tất cả phiên nhận diện được, kể cả phiên mới và phiên lưu trữ, **không hỏi xác nhận**. Hãy đóng ứng dụng, sao lưu dữ liệu cần giữ và chạy thử cùng bộ lọc trước khi thêm `-delete`. Nếu gặp lỗi giữa chừng, AISweep không thể khôi phục các tệp đã xóa.
+> CLI `aisweep -delete` không có bộ lọc sẽ xóa mọi phiên nhận diện được trong 11 nguồn mặc định, gồm phiên mới và lưu trữ, **không xác nhận, không sao lưu và không áp dụng giới hạn 10 phút**. Chạy xem trước bằng cùng bộ lọc trước khi xóa.
 
-## Ví dụ trên Windows PowerShell
+## CLI
 
-```powershell
-.\aisweep.exe
-.\aisweep.exe -delete  # Xóa vĩnh viễn tất cả phiên nhận diện được, kể cả phiên mới và phiên lưu trữ
-.\aisweep.exe -tool claude -days 60
-.\aisweep.exe -tool claude -days 60 -delete
-.\aisweep.exe -tool codex -days 30 -id UUID
-.\aisweep.exe -tool antigravity -days 30
-.\aisweep.exe -tool opencode
-.\aisweep.exe -tool opencode -id ses_EXAMPLE -delete
+Trên Windows PowerShell thay `./aisweep` bằng `.\aisweep.exe`.
+
+```sh
+./aisweep -h
+./aisweep -json
+./aisweep -tui
+./aisweep -tool codex -days 30 -min-mib 5 -keep 10
+./aisweep -tool claude -days 60 -backup
+./aisweep -tool claude -days 60 -backup -delete
+./aisweep -list-backups
+./aisweep -restore aisweep-20261231T120000-123456.zip
+./aisweep -tool devin
+./aisweep -tool opencode
 ```
 
-Thay UUID hoặc ses_EXAMPLE bằng ID thật. Trên Linux x64 chạy chmod +x ./aisweep rồi thay tên chương trình bằng ./aisweep.
+Thay tên ZIP bằng tên thực tế trong danh sách. `-tui` cho phép nhập số thứ tự, sau đó nhập BACKUP hoặc DELETE. `-json` xuất danh sách, không xuất nội dung hội thoại. `-keep N` giữ lại N tệp mới nhất mỗi công cụ sau khi lọc theo ngày và ID, rồi mới lọc dung lượng. Các bộ lọc tệp, sao lưu và chế độ tương tác bỏ qua hai CLI ngoài. Dùng `-tool files` cho 9 nguồn tệp mặc định. Dùng `-id` cùng `-tool` để tránh trùng ID.
 
-Mặc định xem toàn bộ phiên từ chín nguồn tệp, Devin CLI và OpenCode nếu có trong PATH. Dùng -tool files để chỉ xử lý tệp. Tuổi tính theo lần ghi cuối, mỗi ngày bằng 24 giờ. Dùng -days 0 để xem tất cả. Không truyền -days hoặc đặt bằng 0 sẽ bỏ giới hạn tuổi kể cả khi xóa. -days dương tự bỏ qua Devin và OpenCode khi quét chung. Mỗi lần chạy quét lại, nên danh sách có thể thay đổi. Chỉ dùng -delete khi đã kiểm tra bộ lọc. Đường dẫn và tiêu đề có thể chứa thông tin riêng tư.
+## Nguồn bổ sung
+
+Chỉ quét khi chọn **Nguồn khác** hoặc chỉ định riêng `-tool`. Các mẫu đường dẫn này đã kiểm thử bằng dữ liệu mô phỏng. Khả năng nhận diện phụ thuộc phiên bản và hồ sơ ứng dụng.
+
+| Tham số | Phạm vi |
+|---|---|
+| `cline`, `roo`, `kilo` | api_conversation_history.json của tác vụ trong VS Code globalStorage |
+| `vscode`, `vscode-insiders`, `vscodium`, `windsurf`, `trae` | Tệp UUID.json hoặc UUID.jsonl trong workspaceStorage/*/chatSessions của từng trình soạn thảo. Không bao gồm cơ sở dữ liệu trò chuyện riêng của nhà cung cấp |
+| `openclaw`, `droid` | Tệp phiên UUID.jsonl trong thư mục agent hoặc project |
+| `claude-debug`, `claude-cache`, `codex-log` | Nhật ký debug Claude, văn bản trong paste-cache hoặc codex-tui.log tại đường dẫn mặc định. Dọn paste-cache có thể làm mất nội dung được tham chiếu từ phiên khác |
+
+## Cài đặt và tự động hóa tùy chọn
+
+Có thể dùng trực tiếp binary. Để tạo lối tắt trong menu ứng dụng, đặt script cài đặt cùng thư mục binary rồi chạy `.\install.ps1` hoặc `sh install.sh`. Chạy lại với bản tải mới để cập nhật. Không tự tải bản cập nhật từ xa.
+
+Chỉ nếu muốn dọn tự động, chạy `.\install.ps1 -Weekly` hoặc `sh install.sh --weekly`. Lịch chạy Chủ nhật lúc 10 giờ theo giờ máy, dùng Windows Task Scheduler hoặc systemd user. Quy tắc là `-tool files -days 90 -keep 10 -backup -delete`. Xem trước bằng cách bỏ hai cờ cuối. Kiểm tra dung lượng thư mục ZIP định kỳ. Tắt lịch bằng `Disable-ScheduledTask -TaskName 'AISweep weekly cleanup'` hoặc `systemctl --user disable --now aisweep.timer`.
+
 
 ## Phạm vi
 
@@ -63,6 +92,3 @@ go test ./...
 go vet ./...
 go build .
 ```
-
-
-

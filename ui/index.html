@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AISweep</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<aside><div class="brand"><svg viewBox="0 0 40 40" width="34"><rect width="40" height="40" rx="11" fill="#c6fb73"/><path d="M8 28 19 10h4l9 18h-6l-6-12-6 12zM18 28l3-6 3 6z" fill="#142522"/></svg>AISweep</div>
+<nav><button id="sessions">◫　Phiên</button><button id="more">⊞　Nguồn khác</button><button id="vault">▤　Sao lưu</button></nav>
+<label id="toolsLabel">CÔNG CỤ</label><section id="tools"></section>
+<footer><button id="theme">◐</button><button id="lang">EN</button><small id="ver"></small></footer></aside>
+<main><header><h1 id="title"></h1><button id="scan">↻　Quét lại</button></header>
+<div id="notice" role="status"></div>
+<section id="inventory">
+<article><div><label id="disk"></label><strong id="total">—</strong></div><div><label id="files"></label><strong id="count">—</strong></div><div><label id="cli"></label><strong id="external">—</strong></div><div id="chart"></div></article>
+<div class="filters"><input type="search" id="search"><select id="age"></select><select id="size"></select><select id="sort"></select></div>
+<div class="table"><table><thead><tr><th><input type="checkbox" id="all"></th><th id="provider"></th><th id="session"></th><th id="last"></th><th id="bytes"></th></tr></thead><tbody id="rows"></tbody></table><div id="empty"></div></div>
+<div class="actions"><span id="selected"></span><button id="backup"></button><button class="primary" id="remove"></button></div></section>
+<section id="archive" hidden><p id="location"></p><section id="names"></section></section>
+</main>
+<dialog id="modal"><h2 id="heading"></h2><pre id="detail"></pre><div class="actions"><button id="cancel"></button><button class="primary" id="yes"></button></div></dialog>
+<script src="app.js"></script></body></html>

@@ -1,128 +1,49 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
 	"os"
-
 	"path/filepath"
-	"regexp"
-	"strings"
 	"time"
 )
-
-const uuid = "[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
-
-type source struct {
-	tool, base, prefix string
-	depth              int
-	pattern            *regexp.Regexp
-}
-
-func sources(home string) []source {
-	dir := func(key, fallback string) string {
-		if v := os.Getenv(key); v != "" {
-			return v
-		}
-		return filepath.Join(home, fallback)
-	}
-	claude := dir("CLAUDE_CONFIG_DIR", ".claude")
-	codex := dir("CODEX_HOME", ".codex")
-	rollout := "rollout-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-(" + uuid + ")[.]jsonl$"
-	return []source{
-		{"gemini", filepath.Join(home, ".gemini"), "tmp", 3, regexp.MustCompile("^tmp/[^/]+/chats/session-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-([a-fA-F0-9]{8})[.]jsonl?$")},
-		{"copilot", dir("COPILOT_HOME", ".copilot"), "session-state", 2, regexp.MustCompile("^session-state/(" + uuid + ")/events[.]jsonl$")},
-		{"continue", filepath.Join(home, ".continue"), "sessions", 1, regexp.MustCompile("^sessions/(" + uuid + ")[.]json$")},
-		{"pi", dir("PI_CODING_AGENT_DIR", ".pi/agent"), "sessions", 2, regexp.MustCompile("^sessions/[^/]+/[0-9T.Z:-]+_(" + uuid + ")[.]jsonl$")},
-		{"qwen", filepath.Join(home, ".qwen"), "projects", 4, regexp.MustCompile("^projects/[^/]+/chats/(?:archive/)?(" + uuid + ")[.]jsonl$")},
-		{"cursor", filepath.Join(home, ".cursor"), "projects", 4, regexp.MustCompile("^projects/[^/]+/agent-transcripts/" + uuid + "/(" + uuid + ")[.]jsonl$")},
-		{"claude", claude, "projects", 2, regexp.MustCompile("^projects/[^/]+/(" + uuid + ")[.]jsonl$")},
-		{"codex", codex, "sessions", 4, regexp.MustCompile("^sessions/[0-9]{4}/[0-9]{2}/[0-9]{2}/" + rollout)},
-		{"codex", codex, "archived_sessions", 1, regexp.MustCompile("^archived_sessions/" + rollout)},
-		{"antigravity", filepath.Join(home, ".gemini", "antigravity"), "conversations", 1, regexp.MustCompile("^conversations/(" + uuid + ")[.]pb$")},
-	}
-}
-
-type item struct {
-	src  source
-	name string
-	info fs.FileInfo
-}
-
-func scan(s source, cutoff time.Time, id string) ([]item, error) {
-	if !filepath.IsAbs(s.base) {
-		return nil, fmt.Errorf("expected absolute directory %q", s.base)
-	}
-	root, err := os.OpenRoot(s.base)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	defer root.Close()
-	prefix, depth := s.prefix, s.depth
-	var out []item
-	err = fs.WalkDir(root.FS(), prefix, func(name string, d fs.DirEntry, e error) error {
-		if e != nil {
-			if name == prefix && errors.Is(e, fs.ErrNotExist) {
-				return nil
-			}
-			return e
-		}
-		if d.IsDir() {
-			if strings.Count(name, "/") >= depth {
-				return fs.SkipDir
-			}
-			return nil
-		}
-		m := s.pattern.FindStringSubmatch(name)
-		if m == nil || (id != "" && id != m[1]) {
-			return nil
-		}
-		if s.tool == "cursor" && filepath.Base(filepath.Dir(name)) != m[1] {
-			return nil
-		}
-		info, e := d.Info()
-		if e != nil {
-			return e
-		}
-		if info.Mode().IsRegular() && (cutoff.IsZero() || info.ModTime().Before(cutoff)) {
-			out = append(out, item{s, name, info})
-		}
-		return nil
-	})
-	return out, err
-}
-func (i item) remove() error {
-	r, e := os.OpenRoot(i.src.base)
-	if e != nil {
-		return e
-	}
-	defer r.Close()
-	name := filepath.FromSlash(i.name)
-	f, e := r.Lstat(name)
-	if e != nil {
-		return e
-	}
-	if !f.Mode().IsRegular() || !os.SameFile(f, i.info) || f.Size() != i.info.Size() || !f.ModTime().Equal(i.info.ModTime()) {
-		return fmt.Errorf("file changed: %q", name)
-	}
-	return r.Remove(name)
-}
 
 func run() error {
 	flag.Usage = func() {
 		fmt.Fprintln(flag.CommandLine.Output(), "AISweep - AI Session Sweeper\nUsage: aisweep [options]")
 		flag.PrintDefaults()
+		fmt.Fprintln(flag.CommandLine.Output(), "Opt-in -tool: cline, roo, kilo, vscode, vscode-insiders, vscodium, windsurf, trae, openclaw, droid, claude-debug, claude-cache, codex-log")
 	}
 	tool := flag.String("tool", "all", "all, files (all file sources), claude, codex, antigravity, gemini, copilot, continue, pi, qwen, cursor, devin or opencode")
 	days := flag.Int("days", 0, "minimum file age in days (0 includes all, positive values skip OpenCode and Devin)")
 	id := flag.String("id", "", "exact session ID")
 	apply := flag.Bool("delete", false, "permanently delete ALL sessions by default (OpenCode includes children)")
+	backup := flag.Bool("backup", false, "save selected files to a ZIP before deletion or alone")
+	restore := flag.String("restore", "", "restore a backup by filename without overwriting")
+	list := flag.Bool("list-backups", false, "list local archives")
+	jsonOut := flag.Bool("json", false, "print inventory as JSON")
+	interactive := flag.Bool("tui", false, "interactive terminal selection")
+	minSize := flag.Int64("min-mib", 0, "minimum file size in MiB")
+	keep := flag.Int("keep", 0, "skip newest N matches per tool")
+	version := flag.Bool("version", false, "print version")
+	web := flag.Bool("web", false, "launch local browser UI")
+	headless := flag.Bool("no-open", false, "only print private URL with -web")
 	flag.Parse()
+	if *interactive && (*backup || *apply) {
+		return errors.New("-tui asks for its own action")
+	}
+	if *version {
+		fmt.Println(versionName)
+		return nil
+	}
+	if *minSize < 0 || *minSize > 1<<40 || *keep < 0 {
+		return errors.New("invalid filter")
+	}
+	if *jsonOut && (*backup || *apply || *interactive) {
+		return errors.New("-json is preview only")
+	}
 	if flag.NArg() != 0 {
 		return errors.New("unexpected positional arguments")
 	}
@@ -133,13 +54,35 @@ func run() error {
 	if e != nil {
 		return e
 	}
+	if *web {
+		if flag.NFlag() != 1 && !(flag.NFlag() == 2 && *headless) {
+			return errors.New("use -web alone or with -no-open")
+		}
+		return serveWeb(home, !*headless)
+	}
+	if *headless {
+		return errors.New("-no-open needs -web")
+	}
+	if *restore != "" || *list {
+		if flag.NFlag() != 1 {
+			return errors.New("use backup management flags alone")
+		}
+		if *list {
+			names, err := archives(home)
+			for _, n := range names {
+				fmt.Println(n)
+			}
+			return err
+		}
+		return restoreZip(home, *restore)
+	}
 	var cutoff time.Time
 	if *days > 0 {
 		cutoff = time.Now().Add(-time.Duration(*days) * 24 * time.Hour)
 	}
 	var plan []item
 	known := false
-	for _, s := range sources(home) {
+	for _, s := range available(home, *tool) {
 		if *tool != "all" && *tool != "files" && *tool != s.tool {
 			continue
 		}
@@ -156,11 +99,11 @@ func run() error {
 			continue
 		}
 		known = true
-		if *days > 0 {
+		if *days > 0 || *backup || *interactive || *minSize > 0 || *keep > 0 {
 			if *tool == "all" {
 				continue
 			}
-			return fmt.Errorf("%s does not support -days", cli.name)
+			return fmt.Errorf("%s only supports -id, -json or -delete", cli.name)
 		}
 		jobs, err := cli.list(*id, *tool == "all")
 		if err != nil {
@@ -171,6 +114,20 @@ func run() error {
 	if !known {
 		return errors.New("unknown tool")
 	}
+	plan = filter(plan, *minSize<<20, *keep)
+	if *jsonOut {
+		rows := describe(plan)
+		for _, cmd := range commands {
+			rows = append(rows, cmd.row)
+		}
+		return json.NewEncoder(os.Stdout).Encode(rows)
+	}
+	for _, job := range commands {
+		fmt.Printf("%s %q %q %q\n", job.row.Tool, job.row.ID, job.row.Path, job.row.Title)
+	}
+	if *interactive {
+		return terminal(home, plan)
+	}
 	fmt.Printf("%d CLI sessions, ", len(commands))
 	var size int64
 	for _, i := range plan {
@@ -178,6 +135,24 @@ func run() error {
 		fmt.Printf("%s %s %10d %q\n", i.src.tool, i.info.ModTime().Format(time.DateOnly), i.info.Size(), filepath.Join(i.src.base, i.name))
 	}
 	fmt.Printf("%d files, %.2f MiB\n", len(plan), float64(size)/(1<<20))
+	if *backup && len(plan) > 0 && *apply {
+		name, err := protect(home, plan, true)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("Backup: %s; removed %d files\n", name, len(plan))
+		return nil
+	}
+	if *backup && len(plan) > 0 {
+		name, err := saveZip(home, plan)
+		if err != nil {
+			return err
+		}
+		fmt.Println("Backup:", name)
+		if !*apply {
+			return nil
+		}
+	}
 	if !*apply {
 		fmt.Println("Preview only")
 		return nil

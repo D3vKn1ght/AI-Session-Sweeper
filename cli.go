@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"regexp"
+	"time"
 )
 
 type client struct {
@@ -21,6 +23,7 @@ var clients = []client{
 }
 
 type deletion struct {
+	row  Row
 	exe  string
 	args []string
 }
@@ -76,12 +79,12 @@ func (c client) plan(exe string, data []byte, id string) ([]deletion, error) {
 		if r.Directory == "" {
 			r.Directory = r.Cwd
 		}
-		fmt.Printf("%s %q %q %q\n", c.name, key, r.Directory, r.Title)
+
 		args := []string{"session", "delete", key}
 		if c.name == "devin" {
 			args = []string{"rm", key, "--force"}
 		}
-		jobs = append(jobs, deletion{exe, args})
+		jobs = append(jobs, deletion{Row{Tool: c.name, ID: key, Title: r.Title, Path: r.Directory, External: true}, exe, args})
 	}
 	return jobs, nil
 }
@@ -100,7 +103,9 @@ func (c client) list(id string, optional bool) ([]deletion, error) {
 		}
 		return nil, err
 	}
-	cmd := exec.Command(exe, c.args...)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, c.args...)
 	cmd.Stderr = os.Stderr
 	data, err := cmd.Output()
 	if err != nil {
