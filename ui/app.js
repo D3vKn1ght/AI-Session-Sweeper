@@ -18,7 +18,7 @@ let data,mode='sessions',tool='',busy=false,visible=[],picked=new Set()
 const palette=['#22987b','#8271cf','#e99849','#53adcc','#d7798d','#9cbb53','#5877cc']
 const labels={sessions:t('Phiên','Sessions'),more:t('Nguồn khác','Other sources'),vault:t('Bản sao lưu','Backups')}
 const text=(id,v)=>$(id).textContent=v
-for(const [k,v] of Object.entries({...labels,scan:t('↻  Quét lại','↻  Rescan'),lang:en?'VI':'EN',disk:t('DUNG LƯỢNG TỆP','FILE STORAGE'),files:t('TỆP','FILES'),cli:'CLI',toolsLabel:t('CÔNG CỤ','TOOLS'),provider:t('Công cụ','Tool'),session:t('Phiên','Session'),last:t('Lần ghi cuối','Modified'),bytes:t('Dung lượng','Size'),backup:t('Sao lưu','Backup'),remove:t('Sao lưu và xóa','Back up & delete'),cancel:t('Đóng','Close')}))text(k,v)
+for(const [k,v] of Object.entries({...labels,scan:t('↻  Quét lại','↻  Rescan'),lang:en?'VI':'EN',disk:t('DUNG LƯỢNG TỆP','FILE STORAGE'),files:t('TỆP','FILES'),cli:'CLI',toolsLabel:t('CÔNG CỤ','TOOLS'),provider:t('Công cụ','Tool'),session:t('Phiên','Session'),last:t('Lần ghi cuối','Modified'),bytes:t('Dung lượng','Size'),backup:t('Sao lưu','Backup'),purge:t('Xóa ngay','Delete now'),remove:t('Sao lưu và xóa','Back up & delete'),cancel:t('Đóng','Close')}))text(k,v)
 $('search').placeholder=t('Tìm ID, tên hoặc đường dẫn','Search IDs, names or paths')
 $('theme').title=t('Đổi giao diện','Switch theme')
 function theme(){document.body.classList.toggle('dark',localStorage.theme==='dark')}
@@ -44,14 +44,15 @@ const run=async fn=>{
  data.Rows.forEach((r,i)=>r.index=i)
  picked.clear();render()
  text('notice',[msg,mode==='more'?t('Nguồn bổ sung gồm bản ghi, nhật ký và bộ nhớ đệm. Hãy kiểm tra đường dẫn trước khi chọn.','Extra sources include transcripts, logs and cache. Review paths before selecting.'):'',...data.Warnings].filter(Boolean).join(' · '))
- }catch(e){text('notice',msg+' '+e);picked.clear();rows.replaceChildren();names.replaceChildren();remove.disabled=backup.disabled=true}
+ }catch(e){text('notice',msg+' '+e);picked.clear();$('rows').replaceChildren();$('names').replaceChildren();$('purge').disabled=$('remove').disabled=$('backup').disabled=true}
  busy=false
  $('inventory').inert=$('archive').inert=$('scan').disabled=$('sessions').disabled=$('vault').disabled=$('more').disabled=false
 }
 const refresh=()=>run(()=>{})
 $('scan').onclick=refresh
 for(const id in labels)$(id).onclick=()=>{mode=id;tool='';$('search').value='';$('age').value=$('size').value='0';refresh()}
-function modal(title,detail,label,fn){
+function modal(title,detail,label,fn,danger=false){
+ $('yes').classList.toggle('danger',danger)
  text('heading',title);text('detail',detail);$('yes').hidden=!fn;text('yes',label||'')
  $('cancel').onclick=()=>$('modal').close()
  $('yes').onclick=()=>{$('modal').close();run(fn)}
@@ -125,13 +126,22 @@ function status(){
  const rows=[...picked].map(i=>data.Rows[i]),n=visible.filter(r=>!r.External).length,recent=rows.some(r=>r.Recent)
  $('all').disabled=!n;$('all').checked=n>0&&picked.size===n;$('all').indeterminate=picked.size>0&&picked.size<n
  text('selected',picked.size+'/'+n+' · '+fmt(sum(rows))+(recent?t(' · Bảo vệ 10 phút',' · 10 min protection'):''))
- $('backup').disabled=!picked.size;$('remove').disabled=!picked.size||recent
+ $('backup').disabled=!picked.size;$('purge').disabled=$('remove').disabled=!picked.size||recent
 }
 $('all').onchange=()=>{
  const checked=$('all').checked;picked.clear()
  visible.forEach((r,i)=>{if(!r.External){$('rows').children[i].querySelector('input').checked=checked;if(checked)picked.add(r.index)}});status()
 }
 for(const id of ['search','sort','age','size'])$(id).oninput=update
+$('purge').onclick=()=>{
+ const indices=[...picked],rev=data.Revision,rows=indices.map(i=>data.Rows[i])
+ const warning=t('Không tạo bản sao lưu. Thao tác này không thể hoàn tác.','No backup will be created. This cannot be undone.')
+ const title=t('Xóa vĩnh viễn '+rows.length+' tệp?','Permanently delete '+rows.length+' file(s)?')
+ modal(title,warning+'\n'+fmt(sum(rows))+'\n\n'+rows.map(r=>r.Path).join('\n'),t('Xóa vĩnh viễn','Permanently delete'),async()=>{
+ await api().Apply(rev,indices,'purge')
+ return t('Đã xóa '+rows.length+' tệp, không sao lưu.','Deleted '+rows.length+' file(s) without backup.')
+ },true)
+}
 for(const id of ['backup','remove'])$(id).onclick=()=>{
  const selected=[...picked],rev=data.Revision,del=id==='remove'
  const msg=t('ZIP không mã hóa tại ','Unencrypted ZIP in ')+data.Vault+'\n'+(del?t('Xóa tệp gốc sau khi kiểm tra ZIP. Hãy đóng ứng dụng trước.','Originals will be removed after ZIP verification. Close your apps first.'):'')

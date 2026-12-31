@@ -102,10 +102,23 @@ func (a *App) Apply(revision int, indices []int, action string) (string, error) 
 		seen[n] = true
 		items = append(items, a.files[n])
 	}
-	if action != "backup" && action != "delete" {
+	if action != "backup" && action != "delete" && action != "purge" {
 		return "", errors.New("invalid action")
 	}
 	a.revision++
+	if action == "purge" {
+		for _, i := range items {
+			if time.Since(i.info.ModTime()) < 10*time.Minute {
+				return "", errors.New("recent file protected (10 min)")
+			}
+		}
+		for n, i := range items {
+			if err := i.remove(); err != nil {
+				return "", fmt.Errorf("%d removed: %w", n, err)
+			}
+		}
+		return "", nil
+	}
 	return protect(a.home, items, action == "delete")
 }
 func (a *App) Restore(name string) error {

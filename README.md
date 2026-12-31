@@ -1,4 +1,4 @@
-# AISweep 1.0
+# AISweep 1.0.1
 
 **AISweep** giúp bạn xem dung lượng, tìm, sao lưu và dọn lịch sử hội thoại của các trợ lý lập trình AI trên Windows và Linux. Một tệp chạy duy nhất có cả giao diện web cục bộ và CLI. Dữ liệu được xử lý trên máy. Dùng tài khoản của bạn, không cần Administrator hay sudo.
 
@@ -14,7 +14,7 @@ Giữ terminal mở trong khi dùng. Nếu trình duyệt không tự mở, sao 
 
 1. Chọn công cụ hoặc tìm theo ID, tiêu đề có sẵn và đường dẫn. Lọc theo ngày, kích thước và thứ tự. Khi đổi bộ lọc, lựa chọn sẽ được đặt lại.
 2. Bấm vào dòng để đọc tối đa 32 KiB đầu của bản ghi văn bản. Tệp Protobuf chỉ hiển thị đường dẫn.
-3. Đánh dấu các tệp cần xử lý rồi chọn **Sao lưu** hoặc **Sao lưu và xóa**. Kiểm tra danh sách trước khi xác nhận.
+3. Đánh dấu các tệp cần xử lý rồi chọn **Sao lưu**, **Sao lưu và xóa** hoặc **Xóa ngay**. Xóa ngay sẽ xóa vĩnh viễn sau khi xác nhận, không tạo ZIP và vẫn bảo vệ tệp vừa ghi trong 10 phút. Kiểm tra danh sách trước khi xác nhận.
 4. Vào **Bản sao lưu** để khôi phục. Mở **Nguồn khác** để xem bản ghi bổ sung, cache và nhật ký.
 
 Các phiên do OpenCode và Devin quản lý được tính riêng. Bấm vào từng dòng để xóa qua CLI gốc. Các phiên này không hỗ trợ ZIP. OpenCode xóa cả phiên con. Những CLI bên ngoài có thể có kết nối mạng và phạm vi theo thư mục làm việc riêng.

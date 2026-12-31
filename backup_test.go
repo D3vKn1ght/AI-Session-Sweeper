@@ -108,3 +108,25 @@ func TestExtras(t *testing.T) {
 		t.Fatal(n)
 	}
 }
+
+func TestPurge(t *testing.T) {
+	a, path := fixture(t)
+	s := a.Scan(false)
+	if _, e := a.Apply(s.Revision, []int{0}, "purge"); e == nil {
+		t.Fatal("recent deletion")
+	}
+	old := time.Now().Add(-time.Hour)
+	if e := os.Chtimes(path, old, old); e != nil {
+		t.Fatal(e)
+	}
+	s = a.Scan(false)
+	if _, e := a.Apply(s.Revision, []int{0}, "purge"); e != nil {
+		t.Fatal(e)
+	}
+	if _, e := os.Stat(path); !os.IsNotExist(e) {
+		t.Fatal("file still exists")
+	}
+	if _, e := os.Stat(vault(a.home)); !os.IsNotExist(e) {
+		t.Fatal("unexpected vault")
+	}
+}

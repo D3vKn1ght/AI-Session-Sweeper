@@ -20,6 +20,9 @@ with tempfile.TemporaryDirectory() as tmp:
   assert not path.exists()
   call('Restore',Name=name)
   assert path.read_text()=='hello'
+  before=list((Path(tmp)/'.aisweep/backups').iterdir())
+  call('Apply',Revision=call('Scan')['Revision'],Name='purge',Indices=[0])
+  assert not path.exists() and before==list((Path(tmp)/'.aisweep/backups').iterdir())
   print('Linux web OK')
  finally:
   p.terminate()

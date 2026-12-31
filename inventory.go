@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const versionName = "1.0.0"
+const versionName = "1.0.1"
 
 type Row struct {
 	Tool, ID, Path, Title string

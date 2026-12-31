@@ -40,6 +40,16 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp, sync_playwr
   page.click('#lang')
   page.wait_for_selector('#rows tr')
   assert page.locator('#title').inner_text()=='Sessions'
+  before=list((home/'.aisweep/backups').iterdir())
+  page.check('#all')
+  page.click('#purge')
+  expect(page.locator('#detail')).to_contain_text('No backup')
+  page.click('#cancel')
+  assert path.exists()
+  page.click('#purge')
+  page.click('#yes')
+  expect(page.locator('#count')).to_have_text('0')
+  assert not path.exists() and before==list((home/'.aisweep/backups').iterdir())
   browser.close()
   print("Web restore OK")
  finally:
